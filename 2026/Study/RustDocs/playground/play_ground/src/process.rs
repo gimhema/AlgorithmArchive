@@ -1,14 +1,15 @@
 use std::ptr::NonNull;
-
+use std::path::*;
+use std::collections::HashMap;
 struct Memory
 {
-    ptrs : Vec<NonNull<u8>>,
+    ptrs : HashMap<NonNull<u8>, usize>,
 }
 
 impl Memory
 {
     pub fn create_empty() -> Self {
-        return Memory { ptrs: Vec::new() }
+        return Memory { ptrs: HashMap::new() }
     }
 }
 
@@ -21,6 +22,33 @@ impl Process
 {
     pub fn create() -> Self {
         return Process { heap_area: Memory::create_empty() }
+    }
+
+    pub fn run(&mut self, process_name : PathBuf) {
+
+        // process_name 실행
+
+        // 프로세스가 최초로 적재중인 주소들을 로드한다.
+
+        // 프로세스의 가변힙들을 계속 감시한다.
+        self.check_heap();
+    }
+
+    pub fn check_heap(&mut self)
+    {
+        loop {
+            // 프로세스가 죽을때까지 힙을감시한다.
+            // if 프로세스가 죽었다면
+            {
+                break;
+            }
+
+            // 새로운 힙의 영역이 추가되었다면
+            // 푸시한다
+
+            // 해제된 힙의 영역이 있다면
+            // 제거한다
+        }
     }
 }
 
