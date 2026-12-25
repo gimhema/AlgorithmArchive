@@ -5,21 +5,12 @@ use std::os::fd::FromRawFd;
 use std::process::Command;
 use std::path::PathBuf;
 use std::collections::HashMap;
-struct Memory
-{
-    ptrs : HashMap<NonNull<u8>, usize>,
-}
 
-impl Memory
-{
-    pub fn create_empty() -> Self {
-        return Memory { ptrs: HashMap::new() }
-    }
-}
+type Memory = HashMap<usize, usize>;
 
 pub struct Process
 {
-    heap: HashMap<usize, usize>,
+    heap: Memory,
 }
 
 impl Process
@@ -50,7 +41,7 @@ impl Process
 
     pub fn check_heap(&mut self, mut rd: File)
     {
-        let mut b = [0u8, 32];
+        let mut b = [0u8; 32];
         while rd.read_exact(&mut b).is_ok() {
             let w = |i: usize| u64::from_le_bytes(b[i * 8..][..8].try_into().unwrap()) as usize;
             match w(0) {
