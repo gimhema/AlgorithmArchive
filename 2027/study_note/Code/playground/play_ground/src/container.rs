@@ -7,18 +7,33 @@ type AREA_ID = i64;
 struct Area
 {
     aId : AREA_ID,
-    pId : PID,
     capacity : usize,
     process : Process
 }
 
 impl Area
 {
+    pub fn create() -> Self {
+        return Area { 
+            aId: -1, 
+            capacity: 0, 
+            process: Process::create() 
+        }
+    }
 
+    pub fn set_capacity(&mut self, _capa : usize) {
+        self.capacity = _capa;
+    }
 }
 
 pub struct Container
 {
-    areas : HashMap<AREA_ID, Area>
+    areas : HashMap<AREA_ID, Area>,
+    top_id : AREA_ID
+}
+
+impl Container {
+    pub fn allocate_area(&mut self, requested: usize) -> Option<AREA_ID>;
+    pub fn resize_area(&mut self, id: AREA_ID, new_capacity: usize) -> bool;
 }
 
