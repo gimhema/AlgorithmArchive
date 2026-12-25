@@ -33,7 +33,21 @@ pub struct Container
 }
 
 impl Container {
-    pub fn allocate_area(&mut self, requested: usize) -> Option<AREA_ID>;
-    pub fn resize_area(&mut self, id: AREA_ID, new_capacity: usize) -> bool;
+
+    pub fn create() -> Self {
+        return Container {
+                areas: HashMap::new(),
+                top_id: 0 
+            }
+    }
+
+    pub fn allocate_area(&mut self, requested: usize) -> Option<AREA_ID> {
+
+        return Option::None
+    }
+    pub fn resize_area(&mut self, id: AREA_ID, new_capacity: usize) -> bool {
+
+        return false;
+    }
 }
 
