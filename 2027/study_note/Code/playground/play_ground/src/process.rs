@@ -11,6 +11,20 @@ use std::collections::HashMap;
 
 type Memory = HashMap<usize, usize>;
 
+    fn check_heap(mut rd: File, heap: Arc<Mutex<Memory>>)
+    {
+        let mut b = [0u8; 32];
+        while rd.read_exact(&mut b).is_ok() {
+            let w = |i: usize| u64::from_le_bytes(b[i * 8..][..8].try_into().unwrap()) as usize;
+            match w(0) {
+                1 => { heap.lock().unwrap().insert(w(1), w(2)); }                  // malloc/calloc
+                2 => { heap.lock().unwrap().remove(&w(1)); }                       // free
+                3 => { heap.lock().unwrap().remove(&w(3)); heap.lock().unwrap().insert(w(1), w(2)); } // realloc
+                _ => {}
+            }
+        }
+    }
+
 pub struct Process
 {
     child: Child,
@@ -44,10 +58,6 @@ impl Process
 
     }
 
-    pub fn create() -> Self {
-        return Process { heap: HashMap::new() }
-    }
-
     pub fn run(&mut self, process_name : PathBuf, hook_so : &str) {
         // process_name 실행
         let mut fds = [0i32; 2];
@@ -64,23 +74,10 @@ impl Process
 
         unsafe { libc::close(fds[1]) };
         // 프로세스의 가변힙들을 계속 감시한다.
-        self.check_heap(unsafe { File::from_raw_fd(fds[0]) });
+        // self.check_heap(unsafe { File::from_raw_fd(fds[0]) });
         child.wait().unwrap();
     }
 
-    fn check_heap(mut rd: File, heap: Arc<Mutex<Memory>>)
-    {
-        let mut b = [0u8; 32];
-        while rd.read_exact(&mut b).is_ok() {
-            let w = |i: usize| u64::from_le_bytes(b[i * 8..][..8].try_into().unwrap()) as usize;
-            match w(0) {
-                1 => { self.heap.insert(w(1), w(2)); }                  // malloc/calloc
-                2 => { self.heap.remove(&w(1)); }                       // free
-                3 => { self.heap.remove(&w(3)); self.heap.insert(w(1), w(2)); } // realloc
-                _ => {}
-            }
-        }
-    }
 }
 
 impl Drop for Process {

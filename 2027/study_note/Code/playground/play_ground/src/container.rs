@@ -1,5 +1,6 @@
 use crate::process::*;
 use std::{collections::HashMap, hash::Hash};
+use std::path::{Path, PathBuf};
 
 type PID = libc::pid_t;
 type AREA_ID = i64;
@@ -8,7 +9,7 @@ struct Area
 {
     aId : AREA_ID,
     capacity : usize,
-    process : Process
+    process : Option<Process>
 }
 
 impl Area
@@ -17,7 +18,7 @@ impl Area
         return Area { 
             aId: -1, 
             capacity: 0, 
-            process: Process::create() 
+            process: Process::spawn(PathBuf::new(), "")
         }
     }
 
