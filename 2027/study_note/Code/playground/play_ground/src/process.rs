@@ -13,11 +13,37 @@ type Memory = HashMap<usize, usize>;
 
 pub struct Process
 {
-    heap: Memory,
+    child: Child,
+    heap: Arc<Mutex<Memory>>,
+    monitor: Option<JoinHandle<()>>,
 }
 
 impl Process
 {
+    pub fn spawn(path: PathBuf, hook_so: &str) -> std::io::Result<Self> {
+        let mut fds = [0i32, 2];
+
+        if unsafe { libc::pipe(fds.as_mut_ptr()) } != 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        let rd = unsafe { File::from_raw_fd(fds[0]) };
+
+        let child = Command::new(path)
+            .env("LD_PRELOAD", hook_so)
+            .env("HEAPHOOK_FD", fds[1].to_string())
+            .spawn();
+
+        unsafe { (libc::close(fds[1])) };
+        let child = child?;
+
+        let heap = Arc::new(Mutex::new(Memory::new()));
+        let shared = Arc::clone(&heap);
+        let monitor = thread::spawn(move || check_heap(rd, shared));
+
+        Ok(Process { child, heap, monitor: Some(monitor) })
+
+    }
+
     pub fn create() -> Self {
         return Process { heap: HashMap::new() }
     }
@@ -42,7 +68,7 @@ impl Process
         child.wait().unwrap();
     }
 
-    pub fn check_heap(&mut self, mut rd: File)
+    fn check_heap(mut rd: File, heap: Arc<Mutex<Memory>>)
     {
         let mut b = [0u8; 32];
         while rd.read_exact(&mut b).is_ok() {
@@ -57,17 +83,12 @@ impl Process
     }
 }
 
-//     // 힙 블록 주소 등록
-//     pub fn register_ptr(&mut self, ptr: *mut u8) {
-//         if let Some(non_null_ptr) = NonNull::new(ptr) {
-//             self.heap_ptrs.push(non_null_ptr);
-//         }
-//     }
-
-//     // 등록된 주소 목록 순회 예시
-//     pub fn print_all_addresses(&self) {
-//         for (idx, ptr) in self.heap_ptrs.iter().enumerate() {
-//             println!("Block {}: {:p}", idx, ptr.as_ptr());
-//         }
-//     }
-// }
+impl Drop for Process {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        if let Some(handle) = self.monitor.take() {
+            let _ = handle.join();
+        }
+    }
+}
