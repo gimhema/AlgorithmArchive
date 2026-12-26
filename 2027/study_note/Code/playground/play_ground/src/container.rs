@@ -21,8 +21,16 @@ impl Area
         }
     }
 
+    pub fn init(&mut self, top_id : AREA_ID) {
+        self.aId = top_id;
+    }
+
     pub fn set_capacity(&mut self, _capa : usize) {
         self.capacity = _capa;
+    }
+
+    pub fn set_process(&mut self, _process : Process) {
+        self.process = _process;
     }
 }
 
@@ -45,9 +53,12 @@ impl Container {
 
         return Option::None
     }
+    
     pub fn resize_area(&mut self, id: AREA_ID, new_capacity: usize) -> bool {
 
         return false;
     }
+
+
 }
 

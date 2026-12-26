@@ -3,6 +3,9 @@ use std::fs::File;
 use std::io::Read;
 use std::os::fd::FromRawFd;
 use std::process::Command;
+use std::process::Child;
+use std::sync::{Arc, Mutex};
+use std::thread::{self, JoinHandle};
 use std::path::PathBuf;
 use std::collections::HashMap;
 
